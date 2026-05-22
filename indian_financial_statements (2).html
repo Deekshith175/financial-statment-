@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indian Financial Statements Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --saffron: #FF6B2B;
+    --saffron-light: #FFF0E8;
+    --saffron-dark: #C44D14;
+    --navy: #0F2545;
+    --navy-mid: #1A3A6B;
+    --navy-light: #E8EDF5;
+    --green: #138808;
+    --green-light: #E8F5E8;
+    --cream: #FDFAF5;
+    --border: #D4C9B5;
+    --text: #1A1208;
+    --muted: #6B5E4A;
+    --white: #FFFFFF;
+    --shadow: 0 2px 16px rgba(15,37,69,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'EB Garamond', Georgia, serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+
+  /* Header */
+  .header {
+    background: var(--navy);
+    color: white;
+    padding: 0;
+    border-bottom: 4px solid var(--saffron);
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo-area { display: flex; align-items: center; gap: 16px; }
+  .ashoka-wheel {
+    width: 44px; height: 44px;
+    border: 3px solid var(--saffron);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    color: var(--saffron);
+    flex-shrink: 0;
+  }
+  .header h1 { font-size: 22px; font-weight: 600; letter-spacing: 0.3px; }
+  .header p { font-size: 13px; color: #9BAFD0; font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .act-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: rgba(255,107,43,0.18);
+    color: #FFB085;
+    border: 1px solid rgba(255,107,43,0.35);
+    padding: 4px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  /* Nav Tabs */
+  .nav-bar {
+    background: var(--navy-mid);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .nav-inner {
+    max-width: 1100px; margin: 0 auto;
+    padding: 0 32px;
+    display: flex; gap: 0;
+  }
+  .nav-tab {
+    padding: 12px 24px;
+    font-family: 'EB Garamond', serif;
+    font-size: 15px;
+    color: #9BAFD0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: white; }
+  .nav-tab.active { color: var(--saffron); border-bottom-color: var(--saffron); font-weight: 600; }
+
+  /* Main content */
+  .main { max-width: 1100px; margin: 0 auto; padding: 32px; }
+
+  /* Upload zone */
+  .upload-section {
+    background: white;
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+    margin-bottom: 24px;
+  }
+  .upload-section:hover, .upload-section.dragover {
+    border-color: var(--saffron);
+    background: var(--saffron-light);
+  }
+  .upload-icon { font-size: 48px; margin-bottom: 12px; }
+  .upload-section h2 { font-size: 20px; color: var(--navy); margin-bottom: 8px; }
+  .upload-section p { font-size: 14px; color: var(--muted); margin-bottom: 16px; font-family: 'DM Mono', monospace; }
+  .upload-btn {
+    background: var(--navy);
+    color: white;
+    border: none;
+    padding: 10px 28px;
+    border-radius: 6px;
+    font-family: 'EB Garamond', serif;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .upload-btn:hover { background: var(--saffron-dark); }
+  #fileInput { display: none; }
+
+  /* Meta fields */
+  .meta-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    display: none;
+  }
+  .meta-card.visible { display: block; }
+  .meta-card h3 { font-size: 16px; color: var(--navy); margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .field-group label { display: block; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .field-group input, .field-group select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: 'EB Garamond', serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field-group input:focus, .field-group select:focus { border-color: var(--saffron); }
+
+  .generate-btn {
+    width: 100%;
+    background: var(--saffron);
+    color: white;
+    border: none;
+    padding: 13px;
+    border-radius: 8px;
+    font-family: 'EB Garamond', serif;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: 16px;
+  }
+  .generate-btn:hover { background: var(--saffron-dark); }
+
+  /* Status / mapping panel */
+  .status-card {
+    background: var(--green-light);
+    border: 1px solid #A5D6A7;
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--green);
+    display: none;
+  }
+  .status-card.visible { display: block; }
+
+  .error-card {
+    background: #FFF3F3;
+    border: 1px solid #FFCDD2;
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: #C62828;
+    display: none;
+  }
+  .error-card.visible { display: block; }
+
+  /* Statement output */
+  .statements-wrapper { display: none; }
+  .statements-wrapper.visible { display: block; }
+
+  .print-bar {
+    display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 20px;
+  }
+  .print-btn {
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-family: 'EB Garamond', serif;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: white;
+    color: var(--navy);
+    transition: all 0.2s;
+  }
+  .print-btn:hover { background: var(--navy); color: white; border-color: var(--navy); }
+  .print-btn.primary { background: var(--navy); color: white; border-color: var(--navy); }
+  .print-btn.primary:hover { background: var(--saffron); border-color: var(--saffron); }
+
+  /* Statement container */
+  .statement {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 28px;
+    overflow: hidden;
+    page-break-inside: avoid;
+  }
+
+  .stmt-header {
+    background: var(--navy);
+    color: white;
+    padding: 20px 28px;
+    border-bottom: 3px solid var(--saffron);
+  }
+  .stmt-header .company-name {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .stmt-header .stmt-title {
+    font-size: 13px;
+    color: #9BAFD0;
+    font-family: 'DM Mono', monospace;
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .stmt-header .stmt-meta {
+    font-size: 12px;
+    color: #9BAFD0;
+    font-family: 'DM Mono', monospace;
+    margin-top: 3px;
+  }
+
+  .stmt-body { padding: 0; }
+
+  /* Financial table */
+  .fin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .fin-table th {
+    background: var(--navy-light);
+    color: var(--navy);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 10px 18px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  .fin-table th:first-child { text-align: left; }
+  .fin-table td {
+    padding: 9px 18px;
+    border-bottom: 1px solid #F0EAE0;
+    vertical-align: top;
+  }
+  .fin-table tr:last-child td { border-bottom: none; }
+
+  .section-head td {
+    background: #F7F3ED;
+    font-weight: 600;
+    color: var(--navy);
+    font-size: 13px;
+    padding: 8px 18px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.3px;
+  }
+  .sub-row td { padding-left: 36px; color: var(--muted); }
+  .total-row td {
+    font-weight: 600;
+    color: var(--navy);
+    border-top: 1.5px solid var(--border);
+    border-bottom: 2px double var(--border);
+    background: var(--saffron-light);
+  }
+  .grand-total td {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--navy);
+    border-top: 2px solid var(--navy);
+    border-bottom: 3px double var(--navy);
+    background: var(--navy-light);
+  }
+  .profit-row td { color: var(--green); font-weight: 600; }
+  .loss-row td { color: #C62828; font-weight: 600; }
+  .num { text-align: right; font-family: 'DM Mono', monospace; }
+  .note-num { text-align: center; font-family: 'DM Mono', monospace; color: var(--muted); font-size: 12px; }
+
+  /* Schedule III label */
+  .sch3-badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    background: var(--saffron-light);
+    color: var(--saffron-dark);
+    border: 1px solid #FFD0B0;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  /* Nature of Business strip */
+  .nob-strip {
+    background: var(--navy-light);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 24px;
+    margin-bottom: 24px;
+    display: none;
+  }
+  .nob-strip.visible { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .nob-item { display: flex; flex-direction: column; gap: 2px; }
+  .nob-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+  .nob-value { font-size: 15px; font-weight: 600; color: var(--navy); }
+
+  /* Template download */
+  .template-note {
+    background: var(--navy-light);
+    border-left: 3px solid var(--navy);
+    padding: 14px 20px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 20px;
+    font-size: 14px;
+    color: var(--navy);
+  }
+  .template-note a { color: var(--saffron); cursor: pointer; text-decoration: underline; }
+
+  @media print {
+    .header, .nav-bar, .upload-section, .meta-card, .print-bar, .status-card, .nob-strip, .template-note { display: none !important; }
+    .main { padding: 0; max-width: 100%; }
+    .statements-wrapper { display: block !important; }
+    .statement { border: none; margin-bottom: 32px; page-break-after: always; }
+    body { background: white; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="logo-area">
+      <div class="ashoka-wheel">☸</div>
+      <div>
+        <h1>Indian Financial Statements</h1>
+        <p>Companies Act 2013 · Schedule III Format</p>
+      </div>
+    </div>
+    <span class="act-badge">MCA / ICAI Compliant</span>
+  </div>
+</div>
+
+<div class="nav-bar">
+  <div class="nav-inner">
+    <button class="nav-tab active" onclick="switchTab('upload')">Upload Data</button>
+    <button class="nav-tab" onclick="switchTab('statements')">Statements</button>
+    <button class="nav-tab" onclick="switchTab('guide')">CSV Guide</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- UPLOAD TAB -->
+  <div id="tab-upload">
+    <div class="template-note">
+      📋 <strong>New here?</strong> <a onclick="downloadTemplate()">Download the CSV template</a> — fill in your ledger accounts and upload.
+      Columns required: <code>Account Name, Account Type, Amount (₹)</code>. Optional: <code>Nature of Business, CIN, Turnover Category</code>.
+    </div>
+
+    <div class="upload-section" id="dropZone" onclick="document.getElementById('fileInput').click()" ondragover="handleDrag(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+      <div class="upload-icon">📂</div>
+      <h2>Upload Ledger Data (CSV or Excel)</h2>
+      <p>Drag & drop or click to browse · .csv, .xlsx, .xls accepted</p>
+      <button class="upload-btn" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Choose File</button>
+      <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" onchange="handleFile(event)">
+    </div>
+
+    <div class="error-card" id="errorCard"></div>
+    <div class="status-card" id="statusCard"></div>
+
+    <div class="meta-card" id="metaCard">
+      <h3>Company & Period Details <span class="sch3-badge">Schedule III</span></h3>
+      <div class="meta-grid">
+        <div class="field-group">
+          <label>Company Name</label>
+          <input type="text" id="companyName" placeholder="ABC Private Limited">
+        </div>
+        <div class="field-group">
+          <label>CIN</label>
+          <input type="text" id="cin" placeholder="U74999MH2020PTC000000">
+        </div>
+        <div class="field-group">
+          <label>Financial Year End</label>
+          <input type="date" id="fyEnd" value="2024-03-31">
+        </div>
+        <div class="field-group">
+          <label>Previous Year End</label>
+          <input type="date" id="prevYear" value="2023-03-31">
+        </div>
+        <div class="field-group">
+          <label>Nature of Business</label>
+          <input type="text" id="nature" placeholder="Manufacturing / Services / Trading">
+        </div>
+        <div class="field-group">
+          <label>Reporting Currency</label>
+          <select id="currency">
+            <option value="INR">₹ Indian Rupee (INR)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Figures in</label>
+          <select id="figureUnit">
+            <option value="1">Absolute (₹)</option>
+            <option value="1000">Thousands (₹ '000)</option>
+            <option value="100000" selected>Lakhs (₹ Lakhs)</option>
+            <option value="10000000">Crores (₹ Crores)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Auditor Name</label>
+          <input type="text" id="auditor" placeholder="M/s Sharma & Associates">
+        </div>
+      </div>
+      <button class="generate-btn" onclick="generateStatements()">⚡ Generate Financial Statements</button>
+    </div>
+  </div>
+
+  <!-- STATEMENTS TAB -->
+  <div id="tab-statements" style="display:none;">
+    <div class="nob-strip" id="nobStrip"></div>
+    <div class="print-bar">
+      <button class="print-btn" onclick="window.print()">🖨 Print</button>
+      <button class="print-btn" onclick="downloadExcel()" style="background:#1A6B38;color:white;border-color:#1A6B38;" onmouseover="this.style.background='#13522B'" onmouseout="this.style.background='#1A6B38'">⬇ Download Excel</button>
+      <button class="print-btn primary" onclick="switchTab('upload')">↩ Back to Upload</button>
+    </div>
+    <div class="statements-wrapper visible" id="statementsOut"></div>
+  </div>
+
+  <!-- GUIDE TAB -->
+  <div id="tab-guide" style="display:none;">
+    <div class="statement">
+      <div class="stmt-header">
+        <div class="company-name">CSV Upload Guide</div>
+        <div class="stmt-title">Required Format for Indian Financial Statements</div>
+      </div>
+      <div class="stmt-body" style="padding: 28px;">
+        <h3 style="color:var(--navy); margin-bottom:12px;">Required Columns</h3>
+        <table class="fin-table" style="margin-bottom:24px;">
+          <tr><th style="text-align:left">Column</th><th style="text-align:left">Example</th><th style="text-align:left">Notes</th></tr>
+          <tr><td><code>Account Name</code></td><td>Share Capital</td><td>Ledger account name</td></tr>
+          <tr><td><code>Account Type</code></td><td>Equity</td><td>See mapping below</td></tr>
+          <tr><td><code>Amount</code></td><td>5000000</td><td>In absolute ₹. Negative for contra.</td></tr>
+        </table>
+        <h3 style="color:var(--navy); margin-bottom:12px;">Optional Columns</h3>
+        <table class="fin-table" style="margin-bottom:24px;">
+          <tr><th style="text-align:left">Column</th><th style="text-align:left">Example</th></tr>
+          <tr><td><code>Previous Year Amount</code></td><td>4500000</td></tr>
+          <tr><td><code>Nature of Business</code></td><td>Software Services</td></tr>
+          <tr><td><code>Turnover Category</code></td><td>Less than ₹10 Crore</td></tr>
+          <tr><td><code>Note Number</code></td><td>3</td></tr>
+        </table>
+        <h3 style="color:var(--navy); margin-bottom:12px;">Account Type Mapping (Schedule III)</h3>
+        <table class="fin-table">
+          <tr><th style="text-align:left">Account Type Value</th><th style="text-align:left">Maps To</th></tr>
+          <tr class="section-head"><td colspan="2">Balance Sheet — Equity & Liabilities</td></tr>
+          <tr><td>Equity / Share Capital</td><td>Shareholders' Funds → Share Capital</td></tr>
+          <tr><td>Reserves / Reserves and Surplus</td><td>Shareholders' Funds → Reserves & Surplus</td></tr>
+          <tr><td>Long Term Borrowings / Term Loan</td><td>Non-Current Liabilities</td></tr>
+          <tr><td>Deferred Tax Liability</td><td>Non-Current Liabilities</td></tr>
+          <tr><td>Trade Payables / Creditors</td><td>Current Liabilities</td></tr>
+          <tr><td>Short Term Borrowings</td><td>Current Liabilities</td></tr>
+          <tr><td>Other Current Liabilities</td><td>Current Liabilities</td></tr>
+          <tr class="section-head"><td colspan="2">Balance Sheet — Assets</td></tr>
+          <tr><td>Fixed Assets / Tangible Assets / PPE</td><td>Non-Current Assets → Fixed Assets</td></tr>
+          <tr><td>Capital WIP / CWIP</td><td>Non-Current Assets</td></tr>
+          <tr><td>Investments / Long Term Investments</td><td>Non-Current Assets</td></tr>
+          <tr><td>Inventory / Stock</td><td>Current Assets</td></tr>
+          <tr><td>Trade Receivables / Debtors</td><td>Current Assets</td></tr>
+          <tr><td>Cash / Cash and Cash Equivalents / Bank</td><td>Current Assets</td></tr>
+          <tr><td>Loans and Advances / Short Term Loans</td><td>Current Assets</td></tr>
+          <tr><td>Other Current Assets</td><td>Current Assets</td></tr>
+          <tr class="section-head"><td colspan="2">P&L — Income</td></tr>
+          <tr><td>Revenue / Sales / Turnover</td><td>Revenue from Operations</td></tr>
+          <tr><td>Other Income / Interest Income</td><td>Other Income</td></tr>
+          <tr class="section-head"><td colspan="2">P&L — Expenses</td></tr>
+          <tr><td>Cost of Materials / COGS / Cost of Goods</td><td>Cost of Materials Consumed</td></tr>
+          <tr><td>Employee Costs / Salaries / Staff Costs</td><td>Employee Benefit Expense</td></tr>
+          <tr><td>Finance Costs / Interest Expense</td><td>Finance Costs</td></tr>
+          <tr><td>Depreciation / Amortization</td><td>Depreciation & Amortization</td></tr>
+          <tr><td>Tax / Income Tax / Current Tax</td><td>Tax Expense</td></tr>
+          <tr><td>Other Expenses / Admin / Selling</td><td>Other Expenses</td></tr>
+        </table>
+        <div style="margin-top:20px; padding:14px 20px; background:var(--saffron-light); border-radius:8px; font-size:14px; color:var(--saffron-dark);">
+          💡 <strong>Tip:</strong> Download the template for a ready-to-fill example with all account types pre-filled.
+          <br><a onclick="downloadTemplate()" style="color:var(--saffron-dark); cursor:pointer; text-decoration:underline; font-weight:600;">⬇ Download CSV Template</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let parsedData = [];
+let unitDivisor = 100000;
+let unitLabel = 'Lakhs';
+
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  ['upload','statements','guide'].forEach(id => {
+    document.getElementById('tab-' + id).style.display = 'none';
+  });
+  document.getElementById('tab-' + tab).style.display = 'block';
+  const tabs = document.querySelectorAll('.nav-tab');
+  if(tab==='upload') tabs[0].classList.add('active');
+  if(tab==='statements') tabs[1].classList.add('active');
+  if(tab==='guide') tabs[2].classList.add('active');
+}
+
+function showError(msg) {
+  const e = document.getElementById('errorCard');
+  e.textContent = '⚠ ' + msg;
+  e.classList.add('visible');
+  document.getElementById('statusCard').classList.remove('visible');
+}
+function showStatus(msg) {
+  const s = document.getElementById('statusCard');
+  s.textContent = '✓ ' + msg;
+  s.classList.add('visible');
+  document.getElementById('errorCard').classList.remove('visible');
+}
+
+function handleDrag(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('dragover'); }
+function handleDragLeave(e) { document.getElementById('dropZone').classList.remove('dragover'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if(file) processFile(file);
+}
+function handleFile(e) { if(e.target.files[0]) processFile(e.target.files[0]); }
+
+function processFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      let data;
+      if(ext === 'csv') {
+        data = parseCSV(e.target.result);
+      } else {
+        const wb = XLSX.read(e.target.result, {type: 'binary'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        data = XLSX.utils.sheet_to_json(ws, {raw: true});
+      }
+      if(!data || data.length === 0) { showError('No data found in file. Check format.'); return; }
+      parsedData = normalizeData(data);
+      if(parsedData.length === 0) { showError('Could not parse account data. Ensure columns: Account Name, Account Type, Amount.'); return; }
+      showStatus(`File loaded: ${parsedData.length} ledger entries found. Fill company details below and generate.`);
+      document.getElementById('metaCard').classList.add('visible');
+      // Auto-fill company name if present
+      const nob = parsedData.find(r => r.nature);
+      if(nob) document.getElementById('nature').value = nob.nature;
+    } catch(err) {
+      showError('Error reading file: ' + err.message);
+    }
+  };
+  if(ext === 'csv') reader.readAsText(file);
+  else reader.readAsBinaryString(file);
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/"/g,''));
+  return lines.slice(1).filter(l => l.trim()).map(line => {
+    const vals = line.split(',').map(v => v.trim().replace(/"/g,''));
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = vals[i] || '');
+    return obj;
+  });
+}
+
+function normalizeData(rows) {
+  return rows.map(r => {
+    const keys = Object.keys(r);
+    const nameKey = keys.find(k => /account.?name|ledger|particular/i.test(k)) || keys[0];
+    const typeKey = keys.find(k => /account.?type|type|category|group/i.test(k)) || keys[1];
+    const amtKey = keys.find(k => /^amount|debit|credit|balance|value/i.test(k)) || keys[2];
+    const prevKey = keys.find(k => /prev|previous|last.?year/i.test(k));
+    const noteKey = keys.find(k => /note/i.test(k));
+    const nobKey = keys.find(k => /nature|business/i.test(k));
+    const turnKey = keys.find(k => /turnover/i.test(k));
+    return {
+      name: r[nameKey] || '',
+      type: r[typeKey] || '',
+      amount: parseFloat((r[amtKey] || '0').toString().replace(/[,₹\s]/g, '')) || 0,
+      prev: prevKey ? (parseFloat((r[prevKey] || '0').toString().replace(/[,₹\s]/g, '')) || 0) : null,
+      note: noteKey ? r[noteKey] : null,
+      nature: nobKey ? r[nobKey] : null,
+      turnover: turnKey ? r[turnKey] : null,
+    };
+  }).filter(r => r.name && r.type);
+}
+
+// ─── CLASSIFICATION MAP ───────────────────────────────
+const typeMap = {
+  // Equity & Liabilities
+  'equity|share capital|paid.?up capital|authorised': 'shareCapital',
+  'reserves|reserves and surplus|retained|surplus|profit.*reserve': 'reserves',
+  'long term borrow|term loan|debenture|bond': 'ltBorrowings',
+  'deferred tax liab': 'deferredTax',
+  'long term provision': 'ltProvisions',
+  'short term borrow|cash credit|overdraft|working capital': 'stBorrowings',
+  'trade payable|creditor|accounts payable': 'tradePayables',
+  'other current liab': 'otherCurrentLiab',
+  'short term provision': 'stProvisions',
+  // Assets
+  'fixed asset|tangible|ppe|plant|machinery|furniture|vehicle|building|land': 'fixedAssets',
+  'cwip|capital wip|capital work': 'cwip',
+  'intangible|goodwill|patent|copyright|trademark': 'intangibles',
+  'long term invest|investment.*long': 'ltInvestments',
+  'long term loan|loan.*advance.*long': 'ltLoans',
+  'other non.?current': 'otherNCA',
+  'inventory|stock|raw material|wip|work.in.progress|finished goods': 'inventory',
+  'trade receivable|debtor|accounts receivable': 'tradeReceivables',
+  'cash|bank|cash.*equivalent': 'cash',
+  'short term invest|current invest': 'stInvestments',
+  'short term loan|loan.*advance.*short|advance.*current': 'stLoans',
+  'other current asset': 'otherCurrentAssets',
+  // P&L Income
+  'revenue|sales|turnover|gross sales|net sales': 'revenue',
+  'other income|interest income|dividend|misc income': 'otherIncome',
+  // P&L Expenses
+  'cost of material|cogs|cost of goods|purchase|raw.*consumed': 'materials',
+  'change.*stock|opening stock.*closing|stock.*change': 'stockChange',
+  'employee|salary|wages|staff|personnel|hr cost|compensation|pf|esic': 'employeeCosts',
+  'finance cost|interest.*expense|bank charges|loan.*interest': 'financeCosts',
+  'depreciation|amortis|amortiz': 'depreciation',
+  'tax|income tax|current tax|deferred tax.*exp': 'taxExpense',
+  'other expense|admin|selling|marketing|rent|util|overhead|printing|travel|professional|audit|legal|repair|insurance|advertis|commission': 'otherExpenses',
+};
+
+function classify(type) {
+  const t = type.toLowerCase().trim();
+  for(const [pattern, cls] of Object.entries(typeMap)) {
+    if(new RegExp(pattern,'i').test(t)) return cls;
+  }
+  // fallback heuristics
+  if(/liab|payable|credit/i.test(t)) return 'otherCurrentLiab';
+  if(/asset|receiv/i.test(t)) return 'otherCurrentAssets';
+  if(/income|revenue/i.test(t)) return 'revenue';
+  if(/expense|cost/i.test(t)) return 'otherExpenses';
+  return 'otherExpenses';
+}
+
+function groupBy(data, cls) {
+  const items = data.filter(r => classify(r.type) === cls);
+  const total = items.reduce((s,r) => s + r.amount, 0);
+  const prev = items.some(r => r.prev !== null) ? items.reduce((s,r) => s + (r.prev||0), 0) : null;
+  return { items, total, prev };
+}
+
+function fmt(n, div) {
+  if(n === null || n === undefined) return '—';
+  const v = n / div;
+  return v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function generateStatements() {
+  if(!parsedData.length) { showError('No data loaded.'); return; }
+  const company = document.getElementById('companyName').value || 'Company Name';
+  const cin = document.getElementById('cin').value;
+  const fyEnd = document.getElementById('fyEnd').value;
+  const prevY = document.getElementById('prevYear').value;
+  const nature = document.getElementById('nature').value || parsedData.find(r => r.nature)?.nature || 'Business';
+  const auditor = document.getElementById('auditor').value;
+  const figSel = document.getElementById('figureUnit');
+  unitDivisor = parseInt(figSel.value);
+  const unitOpts = {1:'₹', 1000:"₹ '000", 100000:'₹ Lakhs', 10000000:'₹ Crores'};
+  unitLabel = unitOpts[unitDivisor] || '₹ Lakhs';
+
+  const fyStr = fyEnd ? new Date(fyEnd).toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'}) : '31 March 2024';
+  const prevStr = prevY ? new Date(prevY).toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'}) : '31 March 2023';
+  const hasPrev = parsedData.some(r => r.prev !== null && r.prev !== 0);
+
+  // ── Group data ──
+  const g = key => groupBy(parsedData, key);
+
+  // Balance Sheet groups
+  const sc = g('shareCapital'), res = g('reserves');
+  const ltB = g('ltBorrowings'), dtL = g('deferredTax'), ltP = g('ltProvisions');
+  const stB = g('stBorrowings'), tp = g('tradePayables'), oclL = g('otherCurrentLiab'), stP = g('stProvisions');
+
+  const fa = g('fixedAssets'), cw = g('cwip'), int = g('intangibles'), ltI = g('ltInvestments'), ltLn = g('ltLoans'), onca = g('otherNCA');
+  const inv = g('inventory'), tr = g('tradeReceivables'), cash = g('cash'), stInv = g('stInvestments'), stLn = g('stLoans'), oca = g('otherCurrentAssets');
+
+  // P&L groups
+  const rev = g('revenue'), oi = g('otherIncome');
+  const mat = g('materials'), sc2 = g('stockChange'), emp = g('employeeCosts'), fc = g('financeCosts'), dep = g('depreciation'), tax = g('taxExpense'), oe = g('otherExpenses');
+
+  // Totals
+  const equityTotal = sc.total + res.total;
+  const ncLiab = ltB.total + dtL.total + ltP.total;
+  const cLiab = stB.total + tp.total + oclL.total + stP.total;
+  const totalLiab = equityTotal + ncLiab + cLiab;
+
+  const ncAssets = fa.total + cw.total + int.total + ltI.total + ltLn.total + onca.total;
+  const cAssets = inv.total + tr.total + cash.total + stInv.total + stLn.total + oca.total;
+  const totalAssets = ncAssets + cAssets;
+
+  const totalIncome = rev.total + oi.total;
+  const totalExpBefore = mat.total + sc2.total + emp.total + fc.total + dep.total + oe.total;
+  const pbt = totalIncome - totalExpBefore;
+  const taxAmt = tax.total;
+  const pat = pbt - taxAmt;
+
+  // Prev totals
+  const eqP = (sc.prev||0) + (res.prev||0);
+  const ncLP = (ltB.prev||0) + (dtL.prev||0) + (ltP.prev||0);
+  const cLP = (stB.prev||0) + (tp.prev||0) + (oclL.prev||0) + (stP.prev||0);
+  const tlP = eqP + ncLP + cLP;
+  const ncAP = (fa.prev||0) + (cw.prev||0) + (int.prev||0) + (ltI.prev||0) + (ltLn.prev||0) + (onca.prev||0);
+  const cAP = (inv.prev||0) + (tr.prev||0) + (cash.prev||0) + (stInv.prev||0) + (stLn.prev||0) + (oca.prev||0);
+  const taP = ncAP + cAP;
+
+  const tiP = (rev.prev||0) + (oi.prev||0);
+  const teP = (mat.prev||0) + (sc2.prev||0) + (emp.prev||0) + (fc.prev||0) + (dep.prev||0) + (oe.prev||0);
+  const pbtP = tiP - teP;
+  const patP = pbtP - (tax.prev||0);
+
+  const col2 = hasPrev ? `<th>As at<br>${fyStr}</th><th>As at<br>${prevStr}</th>` : `<th>As at<br>${fyStr}</th>`;
+  const plCol2 = hasPrev ? `<th>Year ended<br>${fyStr}</th><th>Year ended<br>${prevStr}</th>` : `<th>Year ended<br>${fyStr}</th>`;
+  const P = (n, p) => hasPrev ? `<td class="num">${fmt(n,unitDivisor)}</td><td class="num">${fmt(p,unitDivisor)}</td>` : `<td class="num">${fmt(n,unitDivisor)}</td>`;
+  const PT = (n, p) => hasPrev ? `<td class="num"><strong>${fmt(n,unitDivisor)}</strong></td><td class="num"><strong>${fmt(p,unitDivisor)}</strong></td>` : `<td class="num"><strong>${fmt(n,unitDivisor)}</strong></td>`;
+
+  function subRows(group) {
+    return group.items.map(r => `<tr class="sub-row"><td>${r.name}</td>${r.note?`<td class="note-num">${r.note}</td>`:'<td></td>'}${P(r.amount, r.prev||0)}</tr>`).join('');
+  }
+
+  // ── Trial Balance ──
+  // Credit-nature account types (normal credit balance)
+  const creditClasses = new Set(['shareCapital','reserves','ltBorrowings','deferredTax','ltProvisions','stBorrowings','tradePayables','otherCurrentLiab','stProvisions','revenue','otherIncome']);
+
+  function tbSide(r) {
+    const cls = classify(r.type);
+    const isCreditNature = creditClasses.has(cls);
+    const amt = Math.abs(r.amount);
+    // If amount is positive AND credit-nature → Credit side; if debit-nature → Debit side
+    // If amount is negative (user explicitly negated) → flip
+    const userFlipped = r.amount < 0;
+    const dr = (!isCreditNature && !userFlipped) || (isCreditNature && userFlipped) ? amt : 0;
+    const cr = (isCreditNature && !userFlipped) || (!isCreditNature && userFlipped) ? amt : 0;
+    return { dr, cr };
+  }
+
+  function tbRows(data) {
+    return data.map(r => {
+      const {dr, cr} = tbSide(r);
+      return `<tr><td>${r.name}</td><td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace;">${r.type}</td><td class="num">${dr>0?fmt(dr,unitDivisor):'—'}</td><td class="num">${cr>0?fmt(cr,unitDivisor):'—'}</td></tr>`;
+    }).join('');
+  }
+  const totalDr = parsedData.reduce((s,r) => s + tbSide(r).dr, 0);
+  const totalCr = parsedData.reduce((s,r) => s + tbSide(r).cr, 0);
+  const tbDiff = Math.abs(totalDr - totalCr);
+  const tbTallies = tbDiff < 1;
+
+  const out = document.getElementById('statementsOut');
+  out.innerHTML = `
+
+  <!-- TRIAL BALANCE — FIRST -->
+  <div class="statement">
+    <div class="stmt-header">
+      <div class="company-name">${company}</div>
+      <div class="stmt-title">Trial Balance <span style="font-size:11px;opacity:0.7;">as at ${fyStr}</span></div>
+      <div class="stmt-meta">All ledger accounts · Figures in ${unitLabel} · Dr = Debit balance · Cr = Credit balance</div>
+    </div>
+    <div class="stmt-body">
+    <table class="fin-table">
+      <thead><tr><th>Account Name</th><th>Account Type / Nature</th><th>Debit (Dr)</th><th>Credit (Cr)</th></tr></thead>
+      <tbody>
+        <tr class="section-head"><td colspan="4">Assets &amp; Expenses (Debit Balances)</td></tr>
+        ${parsedData.filter(r=>{ const {dr}=tbSide(r); return dr>0; }).map(r=>{
+          const {dr}=tbSide(r);
+          return `<tr><td>${r.name}</td><td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace;">${r.type}</td><td class="num">${fmt(dr,unitDivisor)}</td><td class="num">—</td></tr>`;
+        }).join('')}
+        <tr class="section-head"><td colspan="4">Liabilities, Equity &amp; Income (Credit Balances)</td></tr>
+        ${parsedData.filter(r=>{ const {cr}=tbSide(r); return cr>0; }).map(r=>{
+          const {cr}=tbSide(r);
+          return `<tr><td>${r.name}</td><td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace;">${r.type}</td><td class="num">—</td><td class="num">${fmt(cr,unitDivisor)}</td></tr>`;
+        }).join('')}
+        <tr class="grand-total">
+          <td><strong>GRAND TOTAL</strong></td><td></td>
+          <td class="num"><strong>${fmt(totalDr, unitDivisor)}</strong></td>
+          <td class="num"><strong>${fmt(totalCr, unitDivisor)}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    ${tbTallies
+      ? `<div style="padding:12px 18px; background:var(--green-light); color:var(--green); font-family:'DM Mono',monospace; font-size:13px; font-weight:600;">✓ Trial Balance tallies — Dr = Cr = ${unitLabel} ${fmt(totalDr, unitDivisor)}</div>`
+      : `<div style="padding:12px 18px; background:#FFF3F3; color:#C62828; font-family:'DM Mono',monospace; font-size:12px;">⚠ Difference of ${unitLabel} ${fmt(tbDiff, unitDivisor)} — check for missing entries or sign errors.</div>`}
+    </div>
+  </div>
+
+  <!-- P&L STATEMENT -->
+  <div class="statement">
+    <div class="stmt-header">
+      <div class="company-name">${company}</div>
+      <div class="stmt-title">Statement of Profit and Loss <span style="font-size:11px;opacity:0.7;">Schedule III — Companies Act, 2013</span></div>
+      <div class="stmt-meta">Nature of Business: ${nature} · Figures in ${unitLabel}${auditor ? ' · Auditor: '+auditor : ''}</div>
+    </div>
+    <div class="stmt-body">
+    <table class="fin-table">
+      <thead><tr><th>Particulars</th><th>Note No.</th>${plCol2}</tr></thead>
+      <tbody>
+        <tr class="section-head"><td colspan="4">I. INCOME</td></tr>
+        <tr><td>Revenue from Operations</td><td class="note-num">19</td>${P(rev.total, rev.prev||0)}</tr>
+        ${subRows(rev)}
+        <tr><td>Other Income</td><td class="note-num">20</td>${P(oi.total, oi.prev||0)}</tr>
+        ${subRows(oi)}
+        <tr class="total-row"><td><strong>Total Revenue (I)</strong></td><td></td>${PT(totalIncome, tiP)}</tr>
+
+        <tr class="section-head"><td colspan="4">II. EXPENSES</td></tr>
+        <tr><td>Cost of Materials Consumed / Purchases</td><td class="note-num">21</td>${P(mat.total, mat.prev||0)}</tr>
+        ${subRows(mat)}
+        <tr><td>Changes in Inventories</td><td class="note-num">22</td>${P(sc2.total, sc2.prev||0)}</tr>
+        <tr><td>Employee Benefit Expense</td><td class="note-num">23</td>${P(emp.total, emp.prev||0)}</tr>
+        ${subRows(emp)}
+        <tr><td>Finance Costs</td><td class="note-num">24</td>${P(fc.total, fc.prev||0)}</tr>
+        ${subRows(fc)}
+        <tr><td>Depreciation and Amortization Expense</td><td class="note-num">25</td>${P(dep.total, dep.prev||0)}</tr>
+        <tr><td>Other Expenses</td><td class="note-num">26</td>${P(oe.total, oe.prev||0)}</tr>
+        ${subRows(oe)}
+        <tr class="total-row"><td><strong>Total Expenses (II)</strong></td><td></td>${PT(totalExpBefore, teP)}</tr>
+
+        <tr class="${pbt>=0?'profit-row':'loss-row'}"><td><strong>III. Profit / (Loss) Before Tax (I - II)</strong></td><td></td>${PT(pbt, pbtP)}</tr>
+
+        <tr class="section-head"><td colspan="4">IV. TAX EXPENSE</td></tr>
+        <tr><td>Current Tax / Deferred Tax</td><td class="note-num">27</td>${P(taxAmt, tax.prev||0)}</tr>
+
+        <tr class="grand-total ${pat>=0?'profit-row':'loss-row'}"><td><strong>V. Profit / (Loss) After Tax (PAT)</strong></td><td></td>${PT(pat, patP)}</tr>
+
+        <tr><td style="padding:10px 18px; font-size:13px; color:var(--muted);">Earnings Per Share (Basic) — (₹ face value ₹10)</td><td></td>${P(sc.total>0?(pat/(sc.total/10)):0, null)}</tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- BALANCE SHEET -->
+  <div class="statement">
+    <div class="stmt-header">
+      <div class="company-name">${company}</div>
+      <div class="stmt-title">Balance Sheet <span style="font-size:11px; opacity:0.7;">as per Schedule III — Companies Act, 2013</span></div>
+      <div class="stmt-meta">${cin ? 'CIN: '+cin+' · ' : ''}Figures in ${unitLabel} · Prepared as at ${fyStr}</div>
+    </div>
+    <div class="stmt-body">
+    <table class="fin-table">
+      <thead><tr><th>Particulars</th><th>Note No.</th>${col2}</tr></thead>
+      <tbody>
+        <tr class="section-head"><td colspan="4">I. EQUITY AND LIABILITIES</td></tr>
+
+        <tr class="section-head" style="background:#EEF2F9;"><td colspan="4">(1) Shareholders' Funds</td></tr>
+        <tr><td>  (a) Share Capital</td><td class="note-num">1</td>${P(sc.total, sc.prev||0)}</tr>
+        ${subRows(sc)}
+        <tr><td>  (b) Reserves and Surplus</td><td class="note-num">2</td>${P(res.total, res.prev||0)}</tr>
+        ${subRows(res)}
+        <tr class="total-row"><td><strong>Total Shareholders' Funds</strong></td><td></td>${PT(equityTotal, eqP)}</tr>
+
+        <tr class="section-head" style="background:#EEF2F9;"><td colspan="4">(2) Non-Current Liabilities</td></tr>
+        <tr><td>  (a) Long-Term Borrowings</td><td class="note-num">3</td>${P(ltB.total, ltB.prev||0)}</tr>
+        ${subRows(ltB)}
+        <tr><td>  (b) Deferred Tax Liabilities (Net)</td><td class="note-num">4</td>${P(dtL.total, dtL.prev||0)}</tr>
+        <tr><td>  (c) Long-Term Provisions</td><td class="note-num">5</td>${P(ltP.total, ltP.prev||0)}</tr>
+        <tr class="total-row"><td><strong>Total Non-Current Liabilities</strong></td><td></td>${PT(ncLiab, ncLP)}</tr>
+
+        <tr class="section-head" style="background:#EEF2F9;"><td colspan="4">(3) Current Liabilities</td></tr>
+        <tr><td>  (a) Short-Term Borrowings</td><td class="note-num">6</td>${P(stB.total, stB.prev||0)}</tr>
+        ${subRows(stB)}
+        <tr><td>  (b) Trade Payables</td><td class="note-num">7</td>${P(tp.total, tp.prev||0)}</tr>
+        ${subRows(tp)}
+        <tr><td>  (c) Other Current Liabilities</td><td class="note-num">8</td>${P(oclL.total, oclL.prev||0)}</tr>
+        <tr><td>  (d) Short-Term Provisions</td><td class="note-num">9</td>${P(stP.total, stP.prev||0)}</tr>
+        <tr class="total-row"><td><strong>Total Current Liabilities</strong></td><td></td>${PT(cLiab, cLP)}</tr>
+
+        <tr class="grand-total"><td><strong>TOTAL EQUITY AND LIABILITIES</strong></td><td></td>${PT(totalLiab, tlP)}</tr>
+
+        <tr class="section-head"><td colspan="4">II. ASSETS</td></tr>
+
+        <tr class="section-head" style="background:#EEF2F9;"><td colspan="4">(1) Non-Current Assets</td></tr>
+        <tr><td>  (a) Fixed Assets</td><td class="note-num">10</td>${P(fa.total, fa.prev||0)}</tr>
+        ${subRows(fa)}
+        <tr><td>      Capital Work-in-Progress</td><td class="note-num">10</td>${P(cw.total, cw.prev||0)}</tr>
+        <tr><td>      Intangible Assets</td><td class="note-num">10</td>${P(int.total, int.prev||0)}</tr>
+        <tr><td>  (b) Non-Current Investments</td><td class="note-num">11</td>${P(ltI.total, ltI.prev||0)}</tr>
+        <tr><td>  (c) Long-Term Loans and Advances</td><td class="note-num">12</td>${P(ltLn.total, ltLn.prev||0)}</tr>
+        <tr><td>  (d) Other Non-Current Assets</td><td class="note-num">13</td>${P(onca.total, onca.prev||0)}</tr>
+        <tr class="total-row"><td><strong>Total Non-Current Assets</strong></td><td></td>${PT(ncAssets, ncAP)}</tr>
+
+        <tr class="section-head" style="background:#EEF2F9;"><td colspan="4">(2) Current Assets</td></tr>
+        <tr><td>  (a) Inventories</td><td class="note-num">14</td>${P(inv.total, inv.prev||0)}</tr>
+        ${subRows(inv)}
+        <tr><td>  (b) Trade Receivables</td><td class="note-num">15</td>${P(tr.total, tr.prev||0)}</tr>
+        ${subRows(tr)}
+        <tr><td>  (c) Cash and Cash Equivalents</td><td class="note-num">16</td>${P(cash.total, cash.prev||0)}</tr>
+        ${subRows(cash)}
+        <tr><td>  (d) Short-Term Loans and Advances</td><td class="note-num">17</td>${P(stLn.total, stLn.prev||0)}</tr>
+        <tr><td>  (e) Other Current Assets</td><td class="note-num">18</td>${P(oca.total, oca.prev||0)}</tr>
+        <tr class="total-row"><td><strong>Total Current Assets</strong></td><td></td>${PT(cAssets, cAP)}</tr>
+
+        <tr class="grand-total"><td><strong>TOTAL ASSETS</strong></td><td></td>${PT(totalAssets, taP)}</tr>
+      </tbody>
+    </table>
+    ${Math.abs(totalLiab - totalAssets) > 1 ? `<div style="padding:12px 18px; background:#FFF3F3; color:#C62828; font-family:'DM Mono',monospace; font-size:12px;">⚠ Balance Sheet does not balance. Difference: ₹${(totalLiab-totalAssets).toLocaleString('en-IN')}. Check your data.</div>` : `<div style="padding:12px 18px; background:var(--green-light); color:var(--green); font-family:'DM Mono',monospace; font-size:12px;">✓ Balance Sheet tallies</div>`}
+    </div>
+  </div>
+
+  <div style="text-align:center; padding:20px; font-family:'DM Mono',monospace; font-size:11px; color:var(--muted);">
+    Prepared as per Schedule III of the Companies Act, 2013 · Indian GAAP / Ind AS format
+    ${auditor ? '· Auditor: '+auditor : ''}
+    · Generated on ${new Date().toLocaleDateString('en-IN')}
+  </div>
+  `;
+
+  // NOB strip
+  const nob = document.getElementById('nobStrip');
+  nob.innerHTML = `
+    <div class="nob-item"><span class="nob-label">Company</span><span class="nob-value">${company}</span></div>
+    <div class="nob-item"><span class="nob-label">Nature of Business</span><span class="nob-value">${nature}</span></div>
+    <div class="nob-item"><span class="nob-label">Revenue from Operations</span><span class="nob-value">${unitLabel} ${fmt(rev.total, unitDivisor)}</span></div>
+    <div class="nob-item"><span class="nob-label">PAT</span><span class="nob-value" style="color:${pat>=0?'var(--green)':'#C62828'}">${unitLabel} ${fmt(pat, unitDivisor)}</span></div>
+    <div class="nob-item"><span class="nob-label">Period</span><span class="nob-value">${fyStr}</span></div>
+  `;
+  nob.classList.add('visible');
+
+  // Store state for Excel export
+  const creditClasses2 = new Set(['shareCapital','reserves','ltBorrowings','deferredTax','ltProvisions','stBorrowings','tradePayables','otherCurrentLiab','stProvisions','revenue','otherIncome']);
+  storeExcelState({
+    company, cin, nature, auditor, fyStr, prevStr, hasPrev, unitDivisor, unitLabel,
+    sc, res, ltB, dtL, ltP, stB, tp, oclL, stP,
+    fa, cw, int: int, ltI, ltLn, onca,
+    inv, tr, cash, stInv, stLn, oca,
+    rev, oi, mat, sc2, emp, fc, dep, tax, oe,
+    equityTotal, ncLiab, cLiab, totalLiab,
+    ncAssets, cAssets, totalAssets,
+    eqP, ncLP, cLP, tlP, ncAP, cAP, taP,
+    totalIncome, totalExpBefore, pbt, taxAmt, pat,
+    tiP, teP, pbtP, patP,
+    tbRows: parsedData.map(r => {
+      const cls = classify(r.type);
+      const isCr = creditClasses2.has(cls);
+      const amt = Math.abs(r.amount);
+      const flipped = r.amount < 0;
+      const dr = (!isCr && !flipped)||(isCr && flipped) ? amt : 0;
+      const cr = (isCr && !flipped)||(!isCr && flipped) ? amt : 0;
+      return { name: r.name, type: r.type, dr, cr };
+    }),
+    totalDr, totalCr, tbTallies,
+  });
+
+  switchTab('statements');
+}
+
+// ── Global state for Excel export ──
+let _excelState = {};
+
+function storeExcelState(state) { _excelState = state; }
+
+function downloadExcel() {
+  const s = _excelState;
+  if(!s || !s.company) { alert('Please generate statements first.'); return; }
+
+  const WB = XLSX.utils.book_new();
+  const D = s.unitDivisor;
+  const UL = s.unitLabel;
+  const co = s.company;
+  const fy = s.fyStr;
+  const prev = s.prevStr;
+  const hp = s.hasPrev;
+
+  // ── Style helpers (XLSX doesn't support rich CSS, but we set column widths & use aoa) ──
+  function hdr(title, subtitle) {
+    return [
+      [co],
+      [title],
+      [subtitle || ('Figures in ' + UL)],
+      ['As per Schedule III — Companies Act, 2013'],
+      []
+    ];
+  }
+
+  function fmtV(n) {
+    if(n === null || n === undefined) return '';
+    return parseFloat((n / D).toFixed(2));
+  }
+
+  function sectionRow(label) { return [label, '', '', '']; }
+  function row(label, note, cur, prv) {
+    return hp ? [label, note||'', fmtV(cur), fmtV(prv)] : [label, note||'', fmtV(cur)];
+  }
+  function totalRow(label, cur, prv) {
+    return hp ? ['TOTAL: '+label, '', fmtV(cur), fmtV(prv)] : ['TOTAL: '+label, '', fmtV(cur)];
+  }
+  function blankRow() { return ['']; }
+
+  // ══════════════════════════════════════════
+  // SHEET 1 — TRIAL BALANCE
+  // ══════════════════════════════════════════
+  const tbHdr = hp
+    ? ['Account Name', 'Account Type', 'Debit (Dr) '+UL, 'Credit (Cr) '+UL, 'Prev Dr', 'Prev Cr']
+    : ['Account Name', 'Account Type', 'Debit (Dr) '+UL, 'Credit (Cr) '+UL];
+
+  const tbData = [
+    [co],
+    ['Trial Balance'],
+    ['As at ' + fy + ' · Figures in ' + UL],
+    [],
+    tbHdr,
+    ...s.tbRows.map(r => {
+      const base = [r.name, r.type, r.dr > 0 ? fmtV(r.dr) : '', r.cr > 0 ? fmtV(r.cr) : ''];
+      return base;
+    }),
+    [],
+    ['GRAND TOTAL', '', fmtV(s.totalDr), fmtV(s.totalCr)],
+    [s.tbTallies ? '✓ Trial Balance Tallies' : '⚠ Difference: ' + fmtV(Math.abs(s.totalDr - s.totalCr))],
+  ];
+  const wsTB = XLSX.utils.aoa_to_sheet(tbData);
+  wsTB['!cols'] = [{wch:36},{wch:28},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(WB, wsTB, 'Trial Balance');
+
+  // ══════════════════════════════════════════
+  // SHEET 2 — PROFIT & LOSS
+  // ══════════════════════════════════════════
+  const plCols = hp
+    ? ['Particulars', 'Note No.', 'Year ended '+fy+' ('+UL+')', 'Year ended '+prev+' ('+UL+')']
+    : ['Particulars', 'Note No.', 'Year ended '+fy+' ('+UL+')'];
+
+  const plData = [
+    [co],
+    ['Statement of Profit and Loss'],
+    ['Nature of Business: ' + s.nature + ' · Figures in ' + UL],
+    [],
+    plCols,
+    // Income
+    ['I. INCOME'],
+    row('Revenue from Operations', 19, s.rev.total, s.rev.prev||0),
+    ...s.rev.items.map(r => row('  '+r.name, '', r.amount, r.prev||0)),
+    row('Other Income', 20, s.oi.total, s.oi.prev||0),
+    ...s.oi.items.map(r => row('  '+r.name, '', r.amount, r.prev||0)),
+    totalRow('Total Revenue (I)', s.totalIncome, s.tiP),
+    blankRow(),
+    // Expenses
+    ['II. EXPENSES'],
+    row('Cost of Materials Consumed / Purchases', 21, s.mat.total, s.mat.prev||0),
+    ...s.mat.items.map(r => row('  '+r.name, '', r.amount, r.prev||0)),
+    row('Changes in Inventories', 22, s.sc2.total, s.sc2.prev||0),
+    row('Employee Benefit Expense', 23, s.emp.total, s.emp.prev||0),
+    ...s.emp.items.map(r => row('  '+r.name, '', r.amount, r.prev||0)),
+    row('Finance Costs', 24, s.fc.total, s.fc.prev||0),
+    ...s.fc.items.map(r => row('  '+r.name, '', r.amount, r.prev||0)),
+    row('Depreciation and Amortization', 25, s.dep.total, s.dep.prev||0),
+    row('Other Expenses', 26, s.oe.total, s.oe.prev||0),
+    ...s.oe.items.map(r => row('  '+r.name, '', r.amount, r.prev||0)),
+    totalRow('Total Expenses (II)', s.totalExpBefore, s.teP),
+    blankRow(),
+    totalRow('III. Profit / (Loss) Before Tax', s.pbt, s.pbtP),
+    blankRow(),
+    ['IV. TAX EXPENSE'],
+    row('Current Tax / Deferred Tax', 27, s.taxAmt, s.tax.prev||0),
+    blankRow(),
+    totalRow('V. Profit / (Loss) After Tax (PAT)', s.pat, s.patP),
+  ];
+  const wsPL = XLSX.utils.aoa_to_sheet(plData);
+  wsPL['!cols'] = [{wch:42},{wch:10},{wch:24},{wch:24}];
+  XLSX.utils.book_append_sheet(WB, wsPL, 'Profit and Loss');
+
+  // ══════════════════════════════════════════
+  // SHEET 3 — BALANCE SHEET
+  // ══════════════════════════════════════════
+  const bsCols = hp
+    ? ['Particulars', 'Note No.', 'As at '+fy+' ('+UL+')', 'As at '+prev+' ('+UL+')']
+    : ['Particulars', 'Note No.', 'As at '+fy+' ('+UL+')'];
+
+  const bsData = [
+    [co],
+    ['Balance Sheet'],
+    ['As at '+fy+' · '+UL+(s.cin?' · CIN: '+s.cin:'')],
+    [],
+    bsCols,
+    // Equity & Liabilities
+    ['I. EQUITY AND LIABILITIES'],
+    ['(1) Shareholders\' Funds'],
+    row('  (a) Share Capital', 1, s.sc.total, s.sc.prev||0),
+    ...s.sc.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    row('  (b) Reserves and Surplus', 2, s.res.total, s.res.prev||0),
+    ...s.res.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    totalRow('Shareholders\' Funds', s.equityTotal, s.eqP),
+    blankRow(),
+    ['(2) Non-Current Liabilities'],
+    row('  (a) Long-Term Borrowings', 3, s.ltB.total, s.ltB.prev||0),
+    ...s.ltB.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    row('  (b) Deferred Tax Liabilities (Net)', 4, s.dtL.total, s.dtL.prev||0),
+    row('  (c) Long-Term Provisions', 5, s.ltP.total, s.ltP.prev||0),
+    totalRow('Non-Current Liabilities', s.ncLiab, s.ncLP),
+    blankRow(),
+    ['(3) Current Liabilities'],
+    row('  (a) Short-Term Borrowings', 6, s.stB.total, s.stB.prev||0),
+    ...s.stB.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    row('  (b) Trade Payables', 7, s.tp.total, s.tp.prev||0),
+    ...s.tp.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    row('  (c) Other Current Liabilities', 8, s.oclL.total, s.oclL.prev||0),
+    row('  (d) Short-Term Provisions', 9, s.stP.total, s.stP.prev||0),
+    totalRow('Current Liabilities', s.cLiab, s.cLP),
+    blankRow(),
+    totalRow('TOTAL EQUITY AND LIABILITIES', s.totalLiab, s.tlP),
+    blankRow(),
+    // Assets
+    ['II. ASSETS'],
+    ['(1) Non-Current Assets'],
+    row('  (a) Fixed Assets', 10, s.fa.total, s.fa.prev||0),
+    ...s.fa.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    row('      Capital Work-in-Progress', 10, s.cw.total, s.cw.prev||0),
+    row('      Intangible Assets', 10, s.int.total, s.int.prev||0),
+    row('  (b) Non-Current Investments', 11, s.ltI.total, s.ltI.prev||0),
+    row('  (c) Long-Term Loans and Advances', 12, s.ltLn.total, s.ltLn.prev||0),
+    row('  (d) Other Non-Current Assets', 13, s.onca.total, s.onca.prev||0),
+    totalRow('Non-Current Assets', s.ncAssets, s.ncAP),
+    blankRow(),
+    ['(2) Current Assets'],
+    row('  (a) Inventories', 14, s.inv.total, s.inv.prev||0),
+    ...s.inv.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    row('  (b) Trade Receivables', 15, s.tr.total, s.tr.prev||0),
+    ...s.tr.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    row('  (c) Cash and Cash Equivalents', 16, s.cash.total, s.cash.prev||0),
+    ...s.cash.items.map(r => row('      '+r.name, '', r.amount, r.prev||0)),
+    row('  (d) Short-Term Loans and Advances', 17, s.stLn.total, s.stLn.prev||0),
+    row('  (e) Other Current Assets', 18, s.oca.total, s.oca.prev||0),
+    totalRow('Current Assets', s.cAssets, s.cAP),
+    blankRow(),
+    totalRow('TOTAL ASSETS', s.totalAssets, s.taP),
+    blankRow(),
+    [Math.abs(s.totalLiab - s.totalAssets) < 1 ? '✓ Balance Sheet Tallies' : '⚠ Does Not Balance — Difference: '+fmtV(Math.abs(s.totalLiab-s.totalAssets))],
+  ];
+  const wsBS = XLSX.utils.aoa_to_sheet(bsData);
+  wsBS['!cols'] = [{wch:44},{wch:10},{wch:24},{wch:24}];
+  XLSX.utils.book_append_sheet(WB, wsBS, 'Balance Sheet');
+
+  // ── Download ──
+  const safeCompany = (s.company || 'Company').replace(/[^a-zA-Z0-9 _-]/g,'').trim().replace(/ /g,'_');
+  const dateStr = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(WB, `${safeCompany}_Financial_Statements_${dateStr}.xlsx`);
+}
+
+function downloadTemplate() {
+  const csv = `Account Name,Account Type,Amount,Previous Year Amount,Note Number,Nature of Business,Turnover Category
+Equity Share Capital,Share Capital,5000000,5000000,1,Software Services,Less than 10 Crore
+General Reserve,Reserves and Surplus,1200000,900000,2,,
+Profit and Loss Account,Reserves and Surplus,800000,600000,2,,
+Term Loan from Bank,Long Term Borrowings,3000000,3500000,3,,
+Deferred Tax Liability,Deferred Tax Liability,150000,120000,4,,
+Cash Credit Facility,Short Term Borrowings,500000,400000,6,,
+Sundry Creditors,Trade Payables,700000,650000,7,,
+Other Current Liabilities,Other Current Liabilities,200000,180000,8,,
+Plant and Machinery,Fixed Assets,4000000,4200000,10,,
+Furniture and Fixtures,Fixed Assets,300000,350000,10,,
+Long Term Investments,Long Term Investments,500000,500000,11,,
+Raw Material Inventory,Inventory,600000,550000,14,,
+Sundry Debtors,Trade Receivables,1200000,1100000,15,,
+Cash in Hand,Cash and Cash Equivalents,50000,40000,16,,
+Balance with Banks,Cash and Cash Equivalents,400000,380000,16,,
+Revenue from Services,Revenue,8500000,7200000,19,,
+Interest Income,Other Income,120000,100000,20,,
+Salaries and Wages,Employee Costs,2800000,2500000,23,,
+Rent Expense,Other Expenses,360000,300000,26,,
+Professional Fees,Other Expenses,180000,160000,26,,
+Depreciation on Assets,Depreciation,500000,480000,25,,
+Bank Interest Expense,Finance Costs,240000,280000,24,,
+Income Tax Expense,Tax,430000,380000,27,,`;
+
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'indian_financials_template.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
